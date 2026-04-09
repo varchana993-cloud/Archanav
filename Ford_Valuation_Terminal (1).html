@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ford Motor Company — Valuation Terminal</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600;700&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap');
+
+:root{
+  --bg:#09111F;
+  --bg2:#0E1A2E;
+  --bg3:#142036;
+  --bg4:#1A2840;
+  --panel:#0D1829;
+  --ford-blue:#0050A0;
+  --ford-bright:#1472E8;
+  --ford-cyan:#00B4D8;
+  --ford-steel:#7AADCC;
+  --ford-dim:#3B5A78;
+  --accent:#F0A500;
+  --accent-dim:#C07800;
+  --text:#E8F0F8;
+  --text2:#8AAABB;
+  --text3:#4A6880;
+  --green:#22C55E;
+  --green-bg:rgba(34,197,94,.12);
+  --red:#EF4444;
+  --red-bg:rgba(239,68,68,.12);
+  --amber:#F59E0B;
+  --amber-bg:rgba(245,158,11,.12);
+  --border:rgba(0,80,160,.35);
+  --border2:rgba(0,180,216,.18);
+  --mono:'IBM Plex Mono',monospace;
+  --sans:'IBM Plex Sans',sans-serif;
+}
+
+body{font-family:var(--sans);background:var(--bg);color:var(--text);min-height:100vh;font-size:13px}
+
+/* ── SCANLINE TEXTURE ── */
+body::before{content:'';position:fixed;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,.03) 2px,rgba(0,0,0,.03) 4px);pointer-events:none;z-index:0}
+
+/* ── HEADER ── */
+.hdr{background:linear-gradient(90deg,var(--ford-blue) 0%,#002D6B 60%,#001A40 100%);padding:0 20px;display:flex;align-items:stretch;justify-content:space-between;border-bottom:1px solid var(--ford-bright);position:relative;z-index:2}
+.hdr-left{display:flex;flex-direction:column;justify-content:center;padding:12px 0}
+.hdr-logo{font-family:var(--mono);font-size:11px;font-weight:600;color:var(--ford-cyan);letter-spacing:.15em;text-transform:uppercase;margin-bottom:4px}
+.hdr-title{font-size:15px;font-weight:600;color:var(--text);letter-spacing:.04em}
+.hdr-sub{font-size:11px;color:var(--ford-steel);margin-top:3px;font-family:var(--mono)}
+.hdr-right{display:flex;align-items:center;gap:20px;padding:12px 0}
+.hdr-stat{text-align:center}
+.hdr-stat-lbl{font-size:9px;font-family:var(--mono);color:var(--text3);text-transform:uppercase;letter-spacing:.1em}
+.hdr-stat-val{font-family:var(--mono);font-size:16px;font-weight:700;margin-top:2px}
+.verdict-badge{padding:5px 14px;border-radius:3px;font-family:var(--mono);font-size:12px;font-weight:700;letter-spacing:.1em;border:1px solid}
+.vb-buy{background:var(--green-bg);color:var(--green);border-color:rgba(34,197,94,.4)}
+.vb-hold{background:var(--amber-bg);color:var(--amber);border-color:rgba(245,158,11,.4)}
+.vb-sell{background:var(--red-bg);color:var(--red);border-color:rgba(239,68,68,.4)}
+
+/* ── TABS ── */
+.tabs{background:var(--panel);border-bottom:1px solid var(--border);display:flex;padding:0 16px;gap:2px;position:relative;z-index:2}
+.tab{padding:10px 18px;font-size:12px;font-family:var(--mono);color:var(--text3);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;background:none;border-top:none;border-left:none;border-right:none;transition:all .15s;letter-spacing:.04em;text-transform:uppercase}
+.tab.active{color:var(--ford-cyan);border-bottom-color:var(--ford-cyan);font-weight:600}
+.tab:hover:not(.active){color:var(--ford-steel)}
+
+/* ── LAYOUT ── */
+.pane{display:none;padding:16px;position:relative;z-index:1}
+.pane.active{display:block}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:12px}
+.row4{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:8px;margin-bottom:12px}
+
+/* ── CARDS ── */
+.card{background:var(--bg2);border:1px solid var(--border);border-radius:4px;padding:14px 16px;position:relative;overflow:hidden}
+.card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--ford-blue),var(--ford-cyan),transparent)}
+.card-title{font-size:9px;font-family:var(--mono);font-weight:600;color:var(--ford-cyan);text-transform:uppercase;letter-spacing:.14em;margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid var(--border)}
+
+/* ── SCENARIO BUTTONS ── */
+.sc-row{display:flex;gap:8px;margin-bottom:14px}
+.sc-btn{flex:1;padding:7px;border:1px solid var(--border);border-radius:3px;background:var(--bg3);cursor:pointer;font-size:11px;font-family:var(--mono);color:var(--text3);transition:all .15s;letter-spacing:.04em;text-transform:uppercase}
+.sc-btn.on{background:var(--ford-blue);color:var(--ford-cyan);border-color:var(--ford-bright);font-weight:600}
+.sc-btn:hover:not(.on){border-color:var(--ford-dim);color:var(--ford-steel)}
+
+/* ── SLIDERS ── */
+.sl-row{margin-bottom:13px}
+.sl-top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px}
+.sl-lbl{font-size:12px;color:var(--text2)}
+.sl-val{font-size:13px;font-weight:700;font-family:var(--mono);color:var(--ford-cyan)}
+.sl-src{font-size:10px;color:var(--text3);margin-top:1px;font-family:var(--mono)}
+input[type=range]{width:100%;cursor:pointer;height:3px;-webkit-appearance:none;appearance:none;background:var(--bg4);border-radius:2px;outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:var(--ford-cyan);border:2px solid var(--ford-bright);cursor:pointer}
+input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:var(--ford-cyan);border:2px solid var(--ford-bright);cursor:pointer}
+
+/* ── KPIs ── */
+.kpi-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.kpi{background:var(--bg3);border:1px solid var(--border);border-radius:3px;padding:10px;text-align:center}
+.kpi-lbl{font-size:9px;font-family:var(--mono);color:var(--text3);text-transform:uppercase;letter-spacing:.1em;margin-bottom:4px}
+.kpi-val{font-size:20px;font-weight:700;font-family:var(--mono);color:var(--text)}
+.kpi-sub{font-size:10px;color:var(--text3);margin-top:2px;font-family:var(--mono)}
+
+/* ── VERDICT ── */
+.verdict{padding:9px 13px;border-radius:3px;font-size:12px;font-weight:500;margin-bottom:12px;border:1px solid transparent;line-height:1.6;font-family:var(--sans)}
+.v-buy{background:var(--green-bg);color:#86EFAC;border-color:rgba(34,197,94,.3)}
+.v-sell{background:var(--red-bg);color:#FCA5A5;border-color:rgba(239,68,68,.3)}
+.v-hold{background:var(--amber-bg);color:#FCD34D;border-color:rgba(245,158,11,.3)}
+
+/* ── MARKET PRICE INPUT ── */
+.mkt-row{display:flex;align-items:center;gap:10px;padding-top:10px;border-top:1px solid var(--border);margin-top:4px;flex-wrap:wrap}
+.mkt-lbl{font-size:11px;color:var(--text3);font-family:var(--mono)}
+.mkt-row input[type=number]{width:90px;padding:5px 8px;border:1px solid var(--border);border-radius:3px;background:var(--bg3);color:var(--ford-cyan);font-size:13px;font-family:var(--mono);font-weight:600;outline:none}
+.mkt-row input[type=number]:focus{border-color:var(--ford-bright)}
+.mos-val{font-size:14px;font-weight:700;font-family:var(--mono)}
+
+/* ── WATERFALL ── */
+.wf-row{display:flex;align-items:center;gap:10px;margin-bottom:7px}
+.wf-lbl{font-size:11px;color:var(--text2);width:190px;flex-shrink:0}
+.wf-track{flex:1;height:16px;background:var(--bg4);border-radius:2px;overflow:hidden}
+.wf-fill{height:100%;border-radius:2px;transition:width .5s cubic-bezier(.4,0,.2,1)}
+.wf-num{font-size:11px;font-family:var(--mono);width:100px;text-align:right;flex-shrink:0;font-weight:600}
+
+/* ── SENSITIVITY TABLE ── */
+.sens-tbl{width:100%;border-collapse:collapse;font-size:11px;font-family:var(--mono);table-layout:fixed}
+.sens-tbl th{background:var(--bg3);color:var(--text3);font-size:9px;padding:5px 3px;text-align:center;font-weight:600;text-transform:uppercase;letter-spacing:.06em;border:1px solid var(--border)}
+.sens-tbl td{padding:5px 3px;text-align:center;border:1px solid var(--border)}
+.cell-b{background:rgba(34,197,94,.15);color:#86EFAC;font-weight:600}
+.cell-h{background:rgba(245,158,11,.12);color:#FCD34D}
+.cell-s{background:rgba(239,68,68,.12);color:#FCA5A5;font-weight:600}
+.cell-base{outline:2px solid var(--accent);outline-offset:-2px;font-weight:700}
+
+/* ── LIFECYCLE TRACK ── */
+.lc-track{display:flex;align-items:stretch;border:1px solid var(--border);border-radius:4px;overflow:hidden;margin-bottom:12px}
+.lc-seg{flex:1;padding:10px 4px;text-align:center;font-size:10px;color:var(--text3);border-right:1px solid var(--border);transition:all .4s;cursor:default;font-family:var(--mono)}
+.lc-seg:last-child{border-right:none}
+.lc-seg.lit{background:var(--ford-blue);color:var(--ford-cyan);font-weight:700}
+.lc-seg.near{background:var(--bg4);color:var(--ford-steel)}
+.lc-icon{font-size:14px;margin-bottom:3px}
+.lc-seg-name{font-size:9px;text-transform:uppercase;letter-spacing:.08em;display:block}
+
+/* ── SIGNAL ROWS ── */
+.signal-row{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--border)}
+.signal-row:last-child{border-bottom:none}
+.signal-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.signal-name{font-size:11px;color:var(--text2);flex:1}
+.signal-val{font-size:12px;font-family:var(--mono);color:var(--text);font-weight:600}
+.signal-arrow{font-size:13px;width:16px;text-align:center;font-weight:700}
+
+/* ── GAUGE ── */
+.gauge-wrap{position:relative;width:100%;height:120px;margin-bottom:4px}
+
+/* ── ANSOFF ── */
+.ansoff-grid{display:grid;grid-template-columns:60px 1fr 1fr;grid-template-rows:auto 1fr 1fr;gap:5px;margin-bottom:12px}
+.ag-header{background:var(--ford-blue);color:var(--ford-cyan);font-size:10px;font-weight:600;padding:6px 8px;text-align:center;border-radius:3px;letter-spacing:.06em;font-family:var(--mono);text-transform:uppercase}
+.ag-axis{background:var(--bg3);font-size:10px;color:var(--text3);padding:5px;text-align:center;border-radius:3px;display:flex;align-items:center;justify-content:center;font-family:var(--mono);text-transform:uppercase;letter-spacing:.05em}
+.ag-cell{padding:10px;border-radius:3px;border:1px solid var(--border);background:var(--bg3);transition:all .4s}
+.ag-cell-title{font-size:12px;font-weight:600;color:var(--text);margin-bottom:4px}
+.ag-cell-body{font-size:11px;color:var(--text2);line-height:1.5}
+.ag-badge{display:inline-block;font-size:9px;font-weight:700;padding:2px 7px;border-radius:2px;margin-bottom:5px;text-transform:uppercase;letter-spacing:.08em;font-family:var(--mono)}
+
+/* ── STRATEGY BLOCKS ── */
+.strat-block{background:var(--bg3);border-radius:3px;padding:10px 12px;margin-bottom:7px;border-left:3px solid transparent}
+.strat-block.priority{border-left-color:var(--green);background:rgba(34,197,94,.06)}
+.strat-block.caution{border-left-color:var(--amber);background:rgba(245,158,11,.06)}
+.strat-block.avoid{border-left-color:var(--red);background:rgba(239,68,68,.06)}
+.strat-title{font-size:12px;font-weight:600;color:var(--text);margin-bottom:3px}
+.strat-body{font-size:11px;color:var(--text2);line-height:1.6}
+.strat-tag{display:inline-block;font-size:9px;font-weight:700;padding:2px 7px;border-radius:2px;margin-bottom:5px;text-transform:uppercase;letter-spacing:.08em;font-family:var(--mono)}
+.tag-priority{background:rgba(34,197,94,.2);color:#86EFAC}
+.tag-caution{background:rgba(245,158,11,.2);color:#FCD34D}
+.tag-avoid{background:rgba(239,68,68,.2);color:#FCA5A5}
+
+/* ── BENCH TABLE ── */
+.bench-tbl{width:100%;border-collapse:collapse;font-size:11px}
+.bench-tbl th{background:var(--bg4);color:var(--text3);font-size:9px;padding:5px 6px;text-align:center;font-weight:600;text-transform:uppercase;letter-spacing:.07em;border:1px solid var(--border);font-family:var(--mono)}
+.bench-tbl td{padding:5px 6px;border:1px solid var(--border);color:var(--text2)}
+.bench-tbl tr.hl td{background:rgba(0,80,160,.25);color:var(--ford-cyan);font-weight:600}
+
+/* ── CARD NOTE ── */
+.card-note{font-size:10px;color:var(--text3);font-style:italic;margin-top:7px;line-height:1.5;font-family:var(--mono)}
+
+/* ── DIVIDER ── */
+.divider{height:1px;background:var(--border);margin:12px 0}
+
+/* ── FOOTER ── */
+.footer{font-size:10px;color:var(--text3);text-align:center;padding:8px 16px 12px;border-top:1px solid var(--border);background:var(--panel);font-family:var(--mono);position:relative;z-index:2}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="hdr">
+  <div class="hdr-left">
+    <div class="hdr-logo">NYSE: F &nbsp;·&nbsp; Valuation Terminal v1.0</div>
+    <div class="hdr-title">FORD MOTOR COMPANY &nbsp;—&nbsp; Forecasting · Valuation · Marketing Strategy</div>
+    <div class="hdr-sub">Base Year: FY2024 &nbsp;·&nbsp; Damodaran FCFF Framework &nbsp;·&nbsp; 10-Year Horizon &nbsp;·&nbsp; All figures $M</div>
+  </div>
+  <div class="hdr-right">
+    <div class="hdr-stat">
+      <div class="hdr-stat-lbl">Intrinsic Value</div>
+      <div class="hdr-stat-val" id="hdr-ivps" style="color:var(--ford-cyan)">$—</div>
+    </div>
+    <div class="hdr-stat">
+      <div class="hdr-stat-lbl">Market Price</div>
+      <div class="hdr-stat-val" style="color:var(--text)">$10.20</div>
+    </div>
+    <div class="hdr-stat">
+      <div class="hdr-stat-lbl">Signal</div>
+      <div class="verdict-badge vb-buy" id="hdr-badge">BUY</div>
+    </div>
+  </div>
+</div>
+
+<!-- TABS -->
+<div class="tabs">
+  <button class="tab active" onclick="switchTab('valuation',this)">// Valuation Engine</button>
+  <button class="tab" onclick="switchTab('lifecycle',this)">// Life Cycle Radar</button>
+  <button class="tab" onclick="switchTab('strategy',this)">// Strategic Advisor</button>
+  <button class="tab" onclick="switchTab('sensitivity',this)">// Sensitivity Matrix</button>
+</div>
+
+<!-- ════════════════════════════════════════════════════ -->
+<!-- TAB 1 — VALUATION ENGINE                            -->
+<!-- ════════════════════════════════════════════════════ -->
+<div id="pane-valuation" class="pane active">
+
+  <div class="sc-row">
+    <button class="sc-btn" onclick="loadS('bear',this)">Bear Case</button>
+    <button class="sc-btn on" onclick="loadS('base',this)">Base Case</button>
+    <button class="sc-btn" onclick="loadS('bull',this)">Bull Case</button>
+    <button class="sc-btn" onclick="loadS('recovery',this)">Margin Recovery</button>
+  </div>
+
+  <div class="row2">
+    <!-- LEFT: Inputs A+B+C -->
+    <div>
+      <div class="card" style="margin-bottom:12px">
+        <div class="card-title">Part A — Revenue Growth Path</div>
+        <div class="sl-row">
+          <div class="sl-top"><span class="sl-lbl">Year 1 growth rate</span><span class="sl-val" id="v-g1">4.0%</span></div>
+          <div class="sl-src">Phase 1 Part A: fundamental ceiling 4.7% | bottom-up 3–4%</div>
+          <input type="range" id="s-g1" min="0.5" max="10" step="0.5" value="4" oninput="sv('g1',this.value,'%');calc()">
+        </div>
+        <div class="sl-row">
+          <div class="sl-top"><span class="sl-lbl">Years 2–5 growth rate</span><span class="sl-val" id="v-g2">3.5%</span></div>
+          <div class="sl-src">Phase 1 Part A: tapering path 3.5% → 3.0% → 2.5%</div>
+          <input type="range" id="s-g2" min="0.5" max="8" step="0.5" value="3.5" oninput="sv('g2',this.value,'%');calc()">
+        </div>
+        <div class="sl-row">
+          <div class="sl-top"><span class="sl-lbl">Terminal growth rate (g∞)</span><span class="sl-val" id="v-tg">2.0%</span></div>
+          <div class="sl-src">Phase 1: ≤ US nominal GDP | long-run mature industrial</div>
+          <input type="range" id="s-tg" min="0.5" max="4" step="0.1" value="2.0" oninput="sv('tg',this.value,'%');calc()">
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Parts B &amp; C — Margins &amp; Capital Efficiency</div>
+        <div class="sl-row">
+          <div class="sl-top"><span class="sl-lbl">Adjusted EBIT margin</span><span class="sl-val" id="v-em">5.5%</span></div>
+          <div class="sl-src">Phase 1 Part B: FY24 adj 5.5% | target 6.0% by Y5 | Ford Pro ~10-12%</div>
+          <input type="range" id="s-em" min="1" max="10" step="0.1" value="5.5" oninput="sv('em',this.value,'%');calc()">
+        </div>
+        <div class="sl-row">
+          <div class="sl-top"><span class="sl-lbl">Effective tax rate</span><span class="sl-val" id="v-tax">22.0%</span></div>
+          <div class="sl-src">Phase 1 Part B: normalised 22% | statutory 21% | FY24 28.6% (volatile)</div>
+          <input type="range" id="s-tax" min="15" max="30" step="0.5" value="22" oninput="sv('tax',this.value,'%');calc()">
+        </div>
+        <div class="sl-row">
+          <div class="sl-top"><span class="sl-lbl">Sales-to-Capital ratio</span><span class="sl-val" id="v-s2c">3.55×</span></div>
+          <div class="sl-src">Phase 1 Part C: FY24 actual 4.35× | proj 3.55× (EV investment drag)</div>
+          <input type="range" id="s-s2c" min="2.0" max="5.5" step="0.05" value="3.55" oninput="sv('s2c',this.value,'×');calc()">
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT: Inputs D+E + Output -->
+    <div>
+      <div class="card" style="margin-bottom:12px">
+        <div class="card-title">Parts D &amp; E — Financing &amp; Risk (WACC)</div>
+        <div class="sl-row">
+          <div class="sl-top"><span class="sl-lbl">WACC</span><span class="sl-val" id="v-wacc">7.6%</span></div>
+          <div class="sl-src">Phase 1 Part E: Ke=9.23% | Kd(post-tax)=4.3% | We=66.6%</div>
+          <input type="range" id="s-wacc" min="5" max="13" step="0.05" value="7.6" oninput="sv('wacc',this.value,'%');calc()">
+        </div>
+        <div class="sl-row">
+          <div class="sl-top"><span class="sl-lbl">Company debt (excl. Ford Credit)</span><span class="sl-val" id="v-debt">$20,654M</span></div>
+          <div class="sl-src">Phase 1 Part D: $1,756M current + $18,898M LT | Ford Credit excluded</div>
+          <input type="range" id="s-debt" min="10000" max="35000" step="200" value="20654" oninput="svDebt(this.value);calc()">
+        </div>
+        <div class="sl-row">
+          <div class="sl-top"><span class="sl-lbl">Cash &amp; equivalents</span><span class="sl-val" id="v-cash">$22,935M</span></div>
+          <div class="sl-src">Phase 1 Part D: Balance Sheet p.109 | net cash position +$2,281M</div>
+          <input type="range" id="s-cash" min="10000" max="35000" step="200" value="22935" oninput="svCash(this.value);calc()">
+        </div>
+        <div class="sl-row">
+          <div class="sl-top"><span class="sl-lbl">Non-operating assets</span><span class="sl-val" id="v-nonop">$6,821M</span></div>
+          <div class="sl-src">Equity affiliates: Ford 10-K p.109 | cross-holdings</div>
+          <input type="range" id="s-nonop" min="0" max="15000" step="200" value="6821" oninput="svNonop(this.value);calc()">
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Output — Intrinsic Value Per Share (Damodaran FCFF)</div>
+        <div class="kpi-grid">
+          <div class="kpi"><div class="kpi-lbl">Enterprise Value</div><div class="kpi-val" id="r-ev">—</div><div class="kpi-sub">$M</div></div>
+          <div class="kpi"><div class="kpi-lbl">Intrinsic Value / Share</div><div class="kpi-val" id="r-ivps" style="color:var(--ford-cyan)">—</div><div class="kpi-sub">USD per share</div></div>
+        </div>
+        <div id="verdict" class="verdict v-hold">Calculating…</div>
+        <div class="mkt-row">
+          <span class="mkt-lbl">Market price ($):</span>
+          <input type="number" id="mkt" value="10.20" min="1" max="100" step="0.10" oninput="calc()">
+          <span class="mkt-lbl">Margin of safety:</span>
+          <span class="mos-val" id="mos">—</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Waterfall -->
+  <div class="card" style="margin-bottom:12px">
+    <div class="card-title">Valuation Bridge — How Equity Value Is Built (Damodaran FCFF Framework)</div>
+    <div id="wf-container"></div>
+  </div>
+
+  <!-- FCFF Chart -->
+  <div class="card">
+    <div class="card-title">10-Year FCFF Projection — NOPAT vs. Reinvestment ($M)</div>
+    <div style="position:relative;width:100%;height:210px"><canvas id="fcff-chart"></canvas></div>
+    <div id="fcff-legend" style="margin-top:8px"></div>
+    <div class="card-note" id="fcff-note"></div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════ -->
+<!-- TAB 2 — LIFE CYCLE RADAR                            -->
+<!-- ════════════════════════════════════════════════════ -->
+<div id="pane-lifecycle" class="pane">
+
+  <div class="card" style="margin-bottom:12px">
+    <div class="card-title">Life Cycle Position — Updates in Real Time from Your Assumptions</div>
+    <div class="lc-track">
+      <div class="lc-seg" id="lc-0"><div class="lc-icon">◇</div><span class="lc-seg-name">Start-up</span></div>
+      <div class="lc-seg" id="lc-1"><div class="lc-icon">◈</div><span class="lc-seg-name">Young Gro.</span></div>
+      <div class="lc-seg" id="lc-2"><div class="lc-icon">◉</div><span class="lc-seg-name">High Gro.</span></div>
+      <div class="lc-seg" id="lc-3"><div class="lc-icon">●</div><span class="lc-seg-name">Mature Gro.</span></div>
+      <div class="lc-seg" id="lc-4"><div class="lc-icon">◐</div><span class="lc-seg-name">Maturity</span></div>
+      <div class="lc-seg" id="lc-5"><div class="lc-icon">◌</div><span class="lc-seg-name">Decline</span></div>
+    </div>
+    <div id="lc-verdict" style="font-size:12px;color:var(--text2);margin-bottom:5px;line-height:1.6"></div>
+    <div id="lc-trajectory" style="font-size:11px;color:var(--text3);line-height:1.5;font-family:var(--mono)"></div>
+  </div>
+
+  <div class="row2">
+    <div class="card">
+      <div class="card-title">Six-Indicator Financial Fingerprint</div>
+      <div id="signals-container"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">ROIC vs WACC Spread — Value Creation Gauge</div>
+      <div class="gauge-wrap">
+        <svg id="gauge-svg" width="100%" viewBox="0 0 260 120" xmlns="http://www.w3.org/2000/svg"></svg>
+      </div>
+      <div id="roic-note" style="font-size:11px;color:var(--text3);margin-top:6px;border-top:1px solid var(--border);padding-top:8px;line-height:1.5;font-family:var(--mono)"></div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-bottom:12px">
+    <div class="card-title">Life Cycle Stage Benchmarks — Damodaran's Framework</div>
+    <div style="overflow-x:auto">
+      <table class="bench-tbl">
+        <thead><tr>
+          <th>Stage</th><th>Revenue Growth</th><th>EBIT Margin</th><th>FCFF</th><th>Reinvest Rate</th><th>ROC vs WACC</th><th>Payout</th>
+        </tr></thead>
+        <tbody id="lc-bench-body"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title">Reinvestment Rate vs FCFF — Capital Allocation Picture (10-Year Projection)</div>
+    <div style="position:relative;width:100%;height:190px"><canvas id="fcff-chart2"></canvas></div>
+    <div id="fcff-legend2" style="margin-top:8px"></div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════ -->
+<!-- TAB 3 — STRATEGIC ADVISOR                           -->
+<!-- ════════════════════════════════════════════════════ -->
+<div id="pane-strategy" class="pane">
+
+  <div class="card" style="margin-bottom:12px">
+    <div class="card-title">Ansoff Matrix — Recommended Quadrant Driven by Life Cycle Stage &amp; Financials</div>
+    <div class="ansoff-grid" id="ansoff-grid">
+      <div></div>
+      <div class="ag-header">Existing Products</div>
+      <div class="ag-header">New Products</div>
+      <div class="ag-axis">Existing Markets</div>
+      <div class="ag-cell" id="ag-pen">
+        <div class="ag-badge" id="ag-pen-badge">—</div>
+        <div class="ag-cell-title">Market Penetration</div>
+        <div class="ag-cell-body" id="ag-pen-body">—</div>
+      </div>
+      <div class="ag-cell" id="ag-pd">
+        <div class="ag-badge" id="ag-pd-badge">—</div>
+        <div class="ag-cell-title">Product Development</div>
+        <div class="ag-cell-body" id="ag-pd-body">—</div>
+      </div>
+      <div class="ag-axis">New Markets</div>
+      <div class="ag-cell" id="ag-md">
+        <div class="ag-badge" id="ag-md-badge">—</div>
+        <div class="ag-cell-title">Market Development</div>
+        <div class="ag-cell-body" id="ag-md-body">—</div>
+      </div>
+      <div class="ag-cell" id="ag-div">
+        <div class="ag-badge" id="ag-div-badge">—</div>
+        <div class="ag-cell-title">Diversification</div>
+        <div class="ag-cell-body" id="ag-div-body">—</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row2">
+    <div class="card">
+      <div class="card-title">Priority Actions — Execute Now</div>
+      <div id="strat-priority"></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Caution Zones — Monitor Closely</div>
+      <div id="strat-caution"></div>
+    </div>
+  </div>
+  <div class="card" style="margin-top:12px">
+    <div class="card-title">Avoid — Conflicts with Current Financial Position</div>
+    <div id="strat-avoid"></div>
+  </div>
+
+  <div class="card" style="margin-top:12px">
+    <div class="card-title">Coherence Audit — All Five Strategic Dimensions</div>
+    <div style="overflow-x:auto">
+      <table class="sens-tbl" style="font-family:var(--sans);font-size:11px">
+        <thead><tr>
+          <th style="text-align:left">Strategic Dimension</th>
+          <th>Recommended Strategy</th>
+          <th>Lifecycle OK?</th>
+          <th>Financially OK?</th>
+          <th>Key Risk</th>
+        </tr></thead>
+        <tbody id="coherence-body"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════════════ -->
+<!-- TAB 4 — SENSITIVITY MATRIX                          -->
+<!-- ════════════════════════════════════════════════════ -->
+<div id="pane-sensitivity" class="pane">
+  <div class="card" style="margin-bottom:12px">
+    <div class="card-title">WACC × Terminal Growth Rate — Intrinsic Value Per Share ($) with BUY / HOLD / SELL Signal</div>
+    <div style="overflow-x:auto"><div id="sens-out"></div></div>
+    <div class="card-note">Green = BUY (intrinsic &gt; market by &gt;15%). Amber = HOLD (±15%). Red = SELL. Bold outline = current base case.</div>
+  </div>
+  <div class="row2">
+    <div class="card">
+      <div class="card-title">Revenue Growth × EBIT Margin — Equity Value Per Share ($)</div>
+      <div style="overflow-x:auto"><div id="sens-gm"></div></div>
+    </div>
+    <div class="card">
+      <div class="card-title">WACC × Sales-to-Capital — Reinvestment &amp; Value Impact</div>
+      <div style="overflow-x:auto"><div id="sens-ws"></div></div>
+    </div>
+  </div>
+  <div class="card" style="margin-top:12px">
+    <div class="card-title">EBIT Margin × Terminal Growth — Bear-to-Bull Corridor</div>
+    <div style="overflow-x:auto"><div id="sens-mt"></div></div>
+    <div class="card-note" id="sens-mt-note"></div>
+  </div>
+</div>
+
+<div class="footer">
+  FORD MOTOR COMPANY (NYSE: F) &nbsp;·&nbsp; FY2024 Consolidated &nbsp;·&nbsp; Damodaran FCFF Framework &nbsp;·&nbsp;
+  Base revenue: $184,992M &nbsp;·&nbsp; Shares: 4,014M &nbsp;·&nbsp; WACC: 7.6% &nbsp;·&nbsp; Terminal g: 2.0% &nbsp;·&nbsp;
+  Archana V | Roll No. 24U09 | IPM 2 | TAPMI
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+const BASE_REV = 184992;
+const SHARES   = 4014;
+const MINORITY = 23;
+
+let fcffChart  = null;
+let fcffChart2 = null;
+
+const SCENARIOS = {
+  bear:     {g1:1.5, g2:1.5, tg:1.0, em:3.5,  tax:22, s2c:3.0,  wacc:9.0,  debt:20654, cash:22935, nonop:6821},
+  base:     {g1:4.0, g2:3.5, tg:2.0, em:5.5,  tax:22, s2c:3.55, wacc:7.6,  debt:20654, cash:22935, nonop:6821},
+  bull:     {g1:6.0, g2:5.0, tg:2.5, em:7.0,  tax:22, s2c:4.0,  wacc:6.5,  debt:18000, cash:25000, nonop:8000},
+  recovery: {g1:4.0, g2:3.5, tg:2.0, em:7.5,  tax:22, s2c:3.55, wacc:7.0,  debt:20654, cash:22935, nonop:6821},
+};
+
+function sv(id,val,suf){document.getElementById('v-'+id).textContent=(+val).toFixed(1)+suf}
+function svDebt(val){document.getElementById('v-debt').textContent='$'+Math.round(+val).toLocaleString('en-US')+'M'}
+function svCash(val){document.getElementById('v-cash').textContent='$'+Math.round(+val).toLocaleString('en-US')+'M'}
+function svNonop(val){document.getElementById('v-nonop').textContent='$'+Math.round(+val).toLocaleString('en-US')+'M'}
+function fmtM(n){const a=Math.abs(n),s=n<0?'-$':'$';if(a>=1000000)return s+(a/1000000).toFixed(1)+'T';if(a>=1000)return s+(a/1000).toFixed(1)+'B';return s+Math.round(a)+'M'}
+function fmtPct(n){return(n>=0?'+':'')+n.toFixed(1)+'%'}
+function g(id){return+document.getElementById(id).value}
+function getV(){
+  return{
+    g1:g('s-g1')/100, g2:g('s-g2')/100, tg:g('s-tg')/100,
+    em:g('s-em')/100,  tax:g('s-tax')/100, s2c:g('s-s2c'),
+    wacc:g('s-wacc')/100, debt:g('s-debt'), cash:g('s-cash'),
+    nonop:g('s-nonop'), mkt:+(document.getElementById('mkt').value)||10.20
+  };
+}
+
+function runDCF(p){
+  if(p.wacc<=p.tg) return null;
+  let rev=BASE_REV, pvF=0;
+  const gs=[p.g1,p.g2,p.g2,p.g2,p.g2,p.g2,p.g2*0.85,p.g2*0.7,p.g2*0.55,p.g2*0.4];
+  const fcffs=[],nopats=[],reinvs=[];
+  for(let y=0;y<10;y++){
+    const prev=rev; rev*=(1+gs[y]);
+    const nopat=rev*p.em*(1-p.tax);
+    const reinv=(rev-prev)/p.s2c;
+    const fcff=nopat-reinv;
+    fcffs.push(fcff); nopats.push(nopat); reinvs.push(reinv);
+    pvF+=fcff/Math.pow(1+p.wacc,y+1);
+  }
+  const termNopat=nopats[9]*(1+p.tg);
+  const rocStable=0.15;
+  const rrS=Math.min(0.9,p.tg/rocStable);
+  const fcffTerm=termNopat*(1-rrS);
+  const waccT=p.wacc+(0.0863-0.076);
+  const tv=fcffTerm/(Math.max(waccT,p.tg+0.005)-p.tg);
+  const pvTv=tv/Math.pow(1+p.wacc,10);
+  const ev=pvF+pvTv;
+  const eq=ev+p.cash-p.debt+p.nonop-MINORITY;
+  const ivps=eq/SHARES;
+  const roic=p.em*(1-p.tax)*p.s2c;
+  const rrBase=(p.g1/p.s2c)/(p.em*(1-p.tax)||0.001);
+  return{pvF,pvTv,tv,ev,eq,ivps,fcffs,nopats,reinvs,roic,rrBase};
+}
+
+function calc(){
+  const v=getV(), r=runDCF(v);
+  if(!r){document.getElementById('r-ev').textContent='n/a';document.getElementById('r-ivps').textContent='n/a';return;}
+  const ivpsR=Math.round(r.ivps*100)/100;
+  document.getElementById('r-ev').textContent=fmtM(Math.round(r.ev));
+  document.getElementById('r-ivps').textContent='$'+Math.max(0,ivpsR).toFixed(2);
+  const updn=(r.ivps-v.mkt)/v.mkt*100;
+  const verd=document.getElementById('verdict');
+  if(updn>15){
+    verd.className='verdict v-buy';
+    verd.textContent='BUY — Intrinsic value of $'+Math.max(0,ivpsR).toFixed(2)+' exceeds market price of $'+v.mkt.toFixed(2)+' by '+updn.toFixed(1)+'%. Meaningful margin of safety present. Market may be pricing in bear-case EV losses and macro headwinds that the base case does not fully reflect.';
+  } else if(updn<-15){
+    verd.className='verdict v-sell';
+    verd.textContent='SELL — Market price of $'+v.mkt.toFixed(2)+' exceeds model intrinsic value by '+Math.abs(updn).toFixed(1)+'%. Market is pricing in higher margins or growth than current assumptions support. Consider raising EBIT margin or Ford Pro upside.';
+  } else {
+    verd.className='verdict v-hold';
+    verd.textContent='HOLD — Intrinsic value ($'+Math.max(0,ivpsR).toFixed(2)+') is within ±15% of market price ($'+v.mkt.toFixed(2)+'). Fairly valued on current assumptions ('+fmtPct(updn)+').';
+  }
+  const hdrBadge=document.getElementById('hdr-badge');
+  document.getElementById('hdr-ivps').textContent='$'+Math.max(0,ivpsR).toFixed(2);
+  hdrBadge.className='verdict-badge '+(updn>15?'vb-buy':updn<-15?'vb-sell':'vb-hold');
+  hdrBadge.textContent=updn>15?'BUY':updn<-15?'SELL':'HOLD';
+  const mosEl=document.getElementById('mos');
+  mosEl.textContent=fmtPct(updn);
+  mosEl.style.color=updn>0?'var(--green)':updn<0?'var(--red)':'var(--amber)';
+  renderWaterfall(r,v);
+  renderFcffChart(r,v,'fcff-chart','fcff-legend','fcff-note');
+  renderLifeCycle(v,r);
+  renderStrategy(v,r);
+  renderSensitivity(v,r);
+}
+
+function renderWaterfall(r,v){
+  const items=[
+    {lbl:'PV of FCFFs — explicit 10 years', val:r.pvF,  col:'var(--ford-bright)'},
+    {lbl:'PV of terminal value (g='+(v.tg*100).toFixed(1)+'%)', val:r.pvTv, col:'#22C55E'},
+    {lbl:'Enterprise Value',  val:r.ev, col:'var(--ford-cyan)', bold:true},
+    {lbl:'Add: Cash & equivalents', val:v.cash, col:'#22C55E'},
+    {lbl:'Add: Non-operating assets', val:v.nonop, col:'#22C55E'},
+    {lbl:'Less: Company debt (excl. Ford Credit)', val:-v.debt, col:'var(--red)'},
+    {lbl:'Less: Minority interest', val:-MINORITY, col:'var(--red)'},
+    {lbl:'Equity Value', val:r.eq, col:'var(--ford-cyan)', bold:true},
+  ];
+  const maxV=Math.max(...items.map(i=>Math.abs(i.val)),1);
+  let html='';
+  items.forEach(it=>{
+    const pct=Math.max(3,Math.min(100,Math.abs(it.val)/maxV*94)).toFixed(1)+'%';
+    html+=`<div class="wf-row">
+      <div class="wf-lbl" style="font-weight:${it.bold?'600':'400'};color:${it.bold?'var(--text)':'var(--text2)'}">${it.lbl}</div>
+      <div class="wf-track"><div class="wf-fill" style="width:${pct};background:${it.col}"></div></div>
+      <div class="wf-num" style="color:${it.col};font-weight:${it.bold?700:400}">${it.val<0?'−':'+'}${fmtM(Math.abs(Math.round(it.val)))}</div>
+    </div>`;
+  });
+  html+=`<div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center">
+    <span style="font-size:12px;font-weight:600;color:var(--text2);font-family:var(--mono)">Intrinsic value per share = Equity value ÷ 4,014M shares</span>
+    <span style="font-size:20px;font-weight:700;font-family:var(--mono);color:var(--ford-cyan)">$${Math.max(0,Math.round(r.ivps*100)/100).toFixed(2)}</span>
+  </div>`;
+  document.getElementById('wf-container').innerHTML=html;
+}
+
+function renderFcffChart(r,v,canvasId,legendId,noteId){
+  const labels=['FY25','FY26','FY27','FY28','FY29','FY30','FY31','FY32','FY33','FY34'];
+  const ctx=document.getElementById(canvasId).getContext('2d');
+  const ref=canvasId==='fcff-chart'?'fcffChart':'fcffChart2';
+  if(window[ref]) window[ref].destroy();
+  window[ref]=new Chart(ctx,{
+    type:'bar',
+    data:{labels,datasets:[
+      {label:'NOPAT', data:r.nopats.map(n=>Math.round(n)), backgroundColor:'rgba(20,114,232,0.7)', borderRadius:3, barPercentage:0.45},
+      {label:'Reinvestment', data:r.reinvs.map(n=>Math.round(n)), backgroundColor:'rgba(240,165,0,0.7)', borderRadius:3, barPercentage:0.45},
+      {label:'FCFF', data:r.fcffs.map(n=>Math.round(n)), type:'line', tension:0.35, borderColor:'var(--ford-cyan)', borderWidth:2, pointRadius:3, pointBackgroundColor:'var(--ford-cyan)', backgroundColor:'transparent', yAxisID:'y'},
+    ]},
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{legend:{display:false}, tooltip:{callbacks:{label:c=>'$'+Math.round(c.raw).toLocaleString('en-US')+'M'}}},
+      scales:{
+        x:{ticks:{font:{size:10,family:'IBM Plex Mono'},color:'#4A6880'},grid:{display:false},border:{color:'var(--border)'}},
+        y:{ticks:{callback:v=>'$'+(v/1000).toFixed(0)+'B',font:{size:10,family:'IBM Plex Mono'},color:'#4A6880'},grid:{color:'rgba(0,80,160,0.2)'},border:{color:'var(--border)'}}
+      }
+    }
+  });
+  if(legendId){
+    document.getElementById(legendId).innerHTML=`<div style="display:flex;gap:14px;font-size:10px;color:var(--text3);font-family:var(--mono)">
+      <span style="display:flex;align-items:center;gap:4px"><span style="width:10px;height:10px;border-radius:2px;background:rgba(20,114,232,0.7);display:inline-block"></span>NOPAT</span>
+      <span style="display:flex;align-items:center;gap:4px"><span style="width:10px;height:10px;border-radius:2px;background:rgba(240,165,0,0.7);display:inline-block"></span>Reinvestment (ΔRev ÷ S2C)</span>
+      <span style="display:flex;align-items:center;gap:4px"><span style="width:10px;height:10px;border-radius:2px;background:var(--ford-cyan);display:inline-block"></span>FCFF = NOPAT − Reinvestment (line)</span>
+    </div>`;
+  }
+  if(noteId){
+    const neg=r.fcffs.filter(f=>f<0).length;
+    document.getElementById(noteId).textContent=neg>0
+      ?`FCFF is negative in the first ${neg} year(s) — EV capex exceeds after-tax earnings. Expected for Ford's transition period. FCFF turns positive from FY${24+neg+1}.`
+      :'FCFF is positive throughout the forecast period — Ford generates surplus cash from Year 1, consistent with Mature Growth stage.';
+  }
+}
+
+function renderGauge(roic,wacc){
+  const svg=document.getElementById('gauge-svg');
+  const spread=roic-wacc;
+  const cx=130,cy=100,r=78;
+  const clamp=v=>Math.max(-0.20,Math.min(0.30,v));
+  const norm=(clamp(spread)+0.20)/0.50;
+  const angle=Math.PI+(0-Math.PI)*norm;
+  const nx=cx+r*Math.cos(angle),ny=cy+r*Math.sin(angle);
+  const col=spread>0.05?'#22C55E':spread>0?'#F59E0B':'#EF4444';
+  svg.innerHTML=`
+    <path d="M ${cx-r} ${cy} A ${r} ${r} 0 0 1 ${cx+r} ${cy}" fill="none" stroke="#142036" stroke-width="16" stroke-linecap="round"/>
+    <path d="M ${cx-r} ${cy} A ${r} ${r} 0 0 1 ${nx} ${ny}" fill="none" stroke="${col}" stroke-width="16" stroke-linecap="round"/>
+    <line x1="${cx}" y1="${cy}" x2="${nx}" y2="${ny}" stroke="#E8F0F8" stroke-width="2" stroke-linecap="round"/>
+    <circle cx="${cx}" cy="${cy}" r="5" fill="#E8F0F8"/>
+    <text x="40" y="${cy+18}" text-anchor="middle" font-size="10" fill="#4A6880" font-family="IBM Plex Mono">−20pp</text>
+    <text x="220" y="${cy+18}" text-anchor="middle" font-size="10" fill="#4A6880" font-family="IBM Plex Mono">+30pp</text>
+    <text x="${cx}" y="${cy-24}" text-anchor="middle" font-size="18" font-weight="700" fill="${col}" font-family="IBM Plex Mono">${(spread*100>=0?'+':'')+(spread*100).toFixed(1)}pp</text>
+    <text x="${cx}" y="${cy-8}" text-anchor="middle" font-size="10" fill="#4A6880" font-family="IBM Plex Mono">ROIC − WACC spread</text>
+    <text x="${cx}" y="${cy+8}" text-anchor="middle" font-size="10" fill="#4A6880" font-family="IBM Plex Mono">ROIC ${(roic*100).toFixed(1)}%  |  WACC ${(wacc*100).toFixed(1)}%</text>
+  `;
+}
+
+function lcStage(g1,em,rr,roic,wacc){
+  const sp=roic-wacc;
+  if(g1>0.12&&em<0.03&&rr>0.8) return 0;
+  if(g1>0.10&&rr>0.6) return 1;
+  if(g1>0.07&&rr>0.35) return 2;
+  if(g1>0.04&&sp>0.02&&rr>0.1) return 3;
+  if(g1>=0.02&&sp>0) return 4;
+  return 5;
+}
+
+function renderLifeCycle(v,r){
+  const stage=lcStage(v.g1,v.em,r.rrBase,r.roic,v.wacc);
+  const names=['Start-up','Young growth','High growth','Mature growth','Maturity','Decline'];
+  const icons=['◇','◈','◉','●','◐','◌'];
+  const descs=[
+    'Negative operating income, deeply negative FCFF. Brand-building is the only strategic priority. No dividends.',
+    'Revenue growing >20%. Reinvest everything. Expand distribution aggressively. No payout.',
+    'Double-digit revenue growth. FCFF near zero during investment peak. Scale operations.',
+    'Moderate revenue growth (4–8%). FCFF positive and growing. Balanced strategy — growth and efficiency simultaneously. Ford\'s EV transition sits squarely in this stage.',
+    'Growth converging to GDP. Strong positive FCFF. Maximise efficiency. Increase dividend payout steadily.',
+    'Shrinking revenues. Positive but declining FCFF. Radical cost cuts or strategic pivot.'
+  ];
+  const trajectories=[
+    'TRAJECTORY: ACCELERATING — Focus on survival and market entry.',
+    'TRAJECTORY: HIGH GROWTH — Reinvest aggressively.',
+    'TRAJECTORY: DECELERATING — Transitioning from peak capex to harvest.',
+    'TRAJECTORY: DECELERATING GRADUALLY — Ford is transitioning from Mature Growth toward full Maturity. Transition year: ~FY2031 (Year 7). EV losses will either heal or crystallise within this horizon.',
+    'TRAJECTORY: STABLE AT MATURITY — Harvest mode. Prioritise return of capital.',
+    'TRAJECTORY: DECLINING — Strategic options limited.'
+  ];
+  for(let i=0;i<6;i++){
+    const el=document.getElementById('lc-'+i);
+    el.querySelector('.lc-icon').textContent=icons[i];
+    el.className='lc-seg'+(i===stage?' lit':i===stage+1?' near':'');
+  }
+  document.getElementById('lc-verdict').textContent=`Stage ${stage+1} of 6: ${names[stage]} — ${descs[stage]}`;
+  document.getElementById('lc-trajectory').textContent=trajectories[stage];
+
+  const benchRows=[
+    ['Start-up','>20%','Negative','Deeply negative','>100%','ROC << WACC','Zero'],
+    ['Young growth','>15%','Low +ve','Negative','70–100%','ROC < WACC','Zero'],
+    ['High growth','10–20%','Rising','Near zero','40–80%','ROC ≈ WACC','Low (<10%)'],
+    ['Mature growth','4–10%','Stable +ve','Positive','20–50%','ROC > WACC','Moderate (10–30%)'],
+    ['Maturity','2–5%','High & stable','Strong +ve','10–25%','ROC >> WACC','High (30–60%)'],
+    ['Decline','<2%','Falling','Declining','>0','ROC → WACC','Very high (>60%)'],
+  ];
+  let bh='';
+  benchRows.forEach((row,i)=>{
+    const hl=i===stage?' class="hl"':'';
+    bh+=`<tr${hl}>${row.map((c,ci)=>`<td style="padding:5px 6px;border:1px solid var(--border);font-size:11px;${ci===0?'font-weight:600;font-family:var(--mono)':''}">${c}</td>`).join('')}</tr>`;
+  });
+  document.getElementById('lc-bench-body').innerHTML=bh;
+
+  const spread=(r.roic-v.wacc)*100;
+  const signals=[
+    {name:'Revenue growth (Yr 1)',   val:(v.g1*100).toFixed(1)+'%', dir:v.g1>0.07?'↑':v.g1>0.03?'→':'↓', dot:v.g1>0.07?'var(--green)':v.g1>0.03?'var(--amber)':'var(--red)'},
+    {name:'Adjusted EBIT margin',    val:(v.em*100).toFixed(1)+'%', dir:v.em>0.07?'↑':v.em>0.04?'→':'↓', dot:v.em>0.07?'var(--green)':v.em>0.04?'var(--amber)':'var(--red)'},
+    {name:'FCFF (Year 1)',           val:fmtM(Math.round(r.fcffs[0])), dir:r.fcffs[0]>0?'↑':'↓', dot:r.fcffs[0]>0?'var(--green)':'var(--red)'},
+    {name:'Reinvestment rate (Yr 1)',val:(r.rrBase*100).toFixed(0)+'%', dir:r.rrBase<0.3?'↑':r.rrBase<0.6?'→':'↓', dot:r.rrBase<0.3?'var(--green)':r.rrBase<0.6?'var(--amber)':'var(--red)'},
+    {name:'ROIC',                    val:(r.roic*100).toFixed(1)+'%', dir:r.roic>v.wacc+0.05?'↑':r.roic>v.wacc?'→':'↓', dot:r.roic>v.wacc+0.05?'var(--green)':r.roic>v.wacc?'var(--amber)':'var(--red)'},
+    {name:'ROIC − WACC spread',      val:(spread>=0?'+':'')+spread.toFixed(1)+'pp', dir:spread>5?'↑':spread>0?'→':'↓', dot:spread>5?'var(--green)':spread>0?'var(--amber)':'var(--red)'},
+  ];
+  let sh='';
+  signals.forEach(s=>{
+    sh+=`<div class="signal-row">
+      <div class="signal-dot" style="background:${s.dot}"></div>
+      <div class="signal-name">${s.name}</div>
+      <div class="signal-val">${s.val}</div>
+      <div class="signal-arrow" style="color:${s.dot}">${s.dir}</div>
+    </div>`;
+  });
+  document.getElementById('signals-container').innerHTML=sh;
+  renderGauge(r.roic,v.wacc);
+  renderFcffChart(r,v,'fcff-chart2','fcff-legend2',null);
+  const spreadNote=spread>0
+    ?`ROIC of ${(r.roic*100).toFixed(1)}% exceeds WACC of ${(v.wacc*100).toFixed(1)}% — Ford is creating economic value. Every dollar of reinvestment earns ${spread.toFixed(1)}pp above its cost. Ford Pro's ~10-12% segment margins are the primary driver.`
+    :`ROIC of ${(r.roic*100).toFixed(1)}% is below WACC of ${(v.wacc*100).toFixed(1)}% — value at risk. Model e's losses are the primary drag. The spread is projected to turn positive as EV losses diminish.`;
+  document.getElementById('roic-note').textContent=spreadNote;
+}
+
+function renderStrategy(v,r){
+  const stage=lcStage(v.g1,v.em,r.rrBase,r.roic,v.wacc);
+  const spread=(r.roic-v.wacc)*100;
+
+  const penActive=stage<=3;
+  const mdActive=stage<=3;
+  const pdActive=stage<=3;
+
+  const cellCfg={
+    pen:penActive
+      ?{badge:'CO-PRIMARY',cls:'tag-priority',border:'2px solid #22C55E',bg:'rgba(34,197,94,.06)'}
+      :{badge:'Maintain',cls:'tag-caution',border:'1px solid var(--border)',bg:'var(--bg3)'},
+    pd:pdActive
+      ?{badge:'SELECTIVE',cls:'tag-caution',border:'1px solid var(--amber)',bg:'rgba(245,158,11,.06)'}
+      :{badge:'Avoid',cls:'tag-avoid',border:'1px solid var(--border)',bg:'var(--bg3)'},
+    md:mdActive
+      ?{badge:'PRIMARY',cls:'tag-priority',border:'2px solid #22C55E',bg:'rgba(34,197,94,.06)'}
+      :{badge:'Monitor',cls:'tag-caution',border:'1px solid var(--border)',bg:'var(--bg3)'},
+    div:{badge:'AVOID',cls:'tag-avoid',border:'1px solid var(--red)',bg:'rgba(239,68,68,.06)'},
+  };
+  const penBody=v.g1>0.04
+    ?`Growth of ${(v.g1*100).toFixed(1)}% confirms depth in North American trucks and commercial vehicles. Deepen Ford Pro fleet relationships and grow F-Series penetration in adjacent fleet categories (rental, government). High-ROI relative to geographic expansion.`
+    :`Moderate growth signals maturing core markets. Penetration must be efficiency-driven — increase revenue per fleet account and improve dealer productivity, not headcount growth.`;
+  const mdBody=`Ford Pro fleet software services represent the primary market development vector. International commercial vehicle growth (UK Transit, European commercial) is secondary. The $1,897M annual reinvestment from Part C is consistent with this expansion — it does not require incremental capex above the model.`;
+  const pdBody=`Ford Pro software (telematics, fleet management, connected services) is growing at premium margins and minimal incremental capex. Model e's EV truck variants (F-150 Lightning Pro) extend existing relationships into new product territory. EBIT margin of ${(v.em*100).toFixed(1)}% provides headroom for selective product investment.`;
+  const divBody=`WACC of ${(v.wacc*100).toFixed(1)}% means any diversification must clear a high hurdle immediately. Ford has correctly divested non-core assets. Management's capital allocation discipline — focused on trucks, commercial, and EV — is model-consistent. Diversification into unrelated businesses would destroy value.`;
+
+  ['pen','pd','md','div'].forEach(k=>{
+    const s=cellCfg[k];
+    document.getElementById('ag-'+k).style.border=s.border;
+    document.getElementById('ag-'+k).style.background=s.bg;
+    document.getElementById('ag-'+k+'-badge').textContent=s.badge;
+    document.getElementById('ag-'+k+'-badge').className='ag-badge '+s.cls;
+  });
+  document.getElementById('ag-pen-body').textContent=penBody;
+  document.getElementById('ag-pd-body').textContent=pdBody;
+  document.getElementById('ag-md-body').textContent=mdBody;
+  document.getElementById('ag-div-body').textContent=divBody;
+
+  const priorities=[],cautions=[],avoids=[];
+  if(spread>-2){
+    priorities.push({title:'Ford Pro fleet software scale-up',body:`ROIC–WACC spread of ${spread.toFixed(1)}pp is positive and widening. Ford Pro's telematics and fleet management software requires minimal incremental capex — it leverages the existing 4.4M vehicle base as the distribution network. Target recurring software revenue at $200M by FY27.`});
+    priorities.push({title:'F-Series commercial fleet deepening',body:'F-Series is America\'s best-selling vehicle for 47 consecutive years. Fleet penetration (rental, government, construction) is underdeveloped relative to consumer. Dedicated fleet salesforce expansion creates high-ROI volume without ASP dilution.'});
+    priorities.push({title:'Model e loss containment — the critical model assumption',body:`At ${(v.em*100).toFixed(1)}% blended adjusted margin, the EV drag is visible but manageable. Every 1pp of Model e margin improvement adds approximately $350M to annual EBIT. The 6.0% margin target in Year 5 requires Model e losses to reduce to <$3B by FY27.`});
+  } else {
+    priorities.push({title:'Immediate EBIT margin stabilisation',body:`Margin of ${(v.em*100).toFixed(1)}% is under pressure. Prioritise Ford Pro pricing discipline and ICE cost efficiency. Defer any Model e acceleration that requires capex above the $9-10B annual budget.`});
+  }
+  if(v.em<0.06){
+    cautions.push({title:'Model e capital burn — the single largest model risk',body:`Below 6% EBIT margin, Model e's losses are consuming the value created by Ford Pro and Blue. Management has guided $2-3B annual EV loss reduction — this assumption is the most fragile in the valuation. Monitor quarterly segment EBIT disclosures closely.`});
+  }
+  if(v.wacc>0.085){
+    cautions.push({title:'Cost of capital sensitivity',body:`At WACC of ${(v.wacc*100).toFixed(1)}%, the terminal value accounts for >50% of enterprise value. A 1pp increase in WACC reduces intrinsic value by approximately $4-5 per share. Monitor 10-year Treasury rates and Ford Credit spread closely.`});
+  }
+  cautions.push({title:'EV competitive positioning — GM and Tesla trajectory',body:'F-150 Lightning Pro faces direct competition from GM\'s electric truck lineup and fleet operators accelerating EV adoption ahead of Ford\'s timeline. If fleet customers switch to GM or Tesla EVs before Ford Pro software is entrenched, the services upsell thesis collapses.'});
+
+  if(v.s2c<3.0){
+    avoids.push({title:'Capital-intensive geographic diversification',body:`S2C of ${v.s2c.toFixed(2)}× is below the projection assumption. Avoid any strategy requiring significant new distribution infrastructure until Sales-to-Capital recovers to 3.5×+.`});
+  }
+  avoids.push({title:'Volume-led price war in EV segment',body:'Competing on EV price against Tesla and BYD would require margin concessions that destroy the blended EBIT margin recovery. Ford Pro\'s differentiation is software and fleet relationships — not price.'});
+  avoids.push({title:'Unrelated diversification — Ford Credit expansion',body:`Ford Credit's $137B balance sheet is already matched to vehicle financing. Expanding into unrelated financial services would add balance sheet complexity without operational synergy and at a WACC of ${(v.wacc*100).toFixed(1)}% would require returns the new businesses cannot credibly deliver.`});
+
+  function renderBlocks(items,cls,tagCls,tagText,cid){
+    let h='';
+    items.forEach(it=>{h+=`<div class="strat-block ${cls}"><span class="strat-tag ${tagCls}">${tagText}</span><div class="strat-title">${it.title}</div><div class="strat-body">${it.body}</div></div>`;});
+    document.getElementById(cid).innerHTML=h||'<div style="font-size:11px;color:var(--text3);padding:6px 0;font-family:var(--mono)">No items at current assumptions.</div>';
+  }
+  renderBlocks(priorities,'priority','tag-priority','Priority','strat-priority');
+  renderBlocks(cautions,  'caution', 'tag-caution', 'Watch',   'strat-caution');
+  renderBlocks(avoids,    'avoid',   'tag-avoid',   'Avoid',   'strat-avoid');
+
+  const cohRows=[
+    ['Growth Direction (Ansoff)','Market Dev. (Ford Pro) + Penetration (F-Series fleet)','✅ Mature Growth prescription','✅ Embedded in $1,897M reinvestment/yr','GM/Ram fleet competition intensification'],
+    ['Competitive Positioning','Differentiation-Focus: trucks + commercial vehicle franchise','✅ Late-stage brand leverage consistent','✅ Ford Pro margins validate premium pricing','EV adoption disrupting ICE faster than modelled'],
+    ['Pricing Strategy','Value-based with inventory discipline; no discounting','✅ Mature Growth: stability over penetration','✅ Required to hold '+((v.em*100).toFixed(1))+'% margin assumption','Consumer affordability pressure on sticker prices'],
+    ['Distribution / Channel','Hybrid dealer + direct-to-fleet digital (Ford Pro)','✅ Optimise channel efficiency at Maturity','✅ SG&A lean at ~5.6% of revenue','Dealer resistance to direct-digital expansion'],
+    ['Promotion / Communication','Loyalty & retention; Ford Pro software upsell','✅ Loyalty over awareness at Mature Growth','✅ No incremental SG&A spend required','Software services narrative not yet resonating with all fleet buyers'],
+  ];
+  let ch='';
+  cohRows.forEach(row=>{
+    ch+=`<tr>
+      <td style="padding:6px 8px;border:1px solid var(--border);font-weight:600;font-family:var(--mono);font-size:11px;color:var(--ford-steel)">${row[0]}</td>
+      <td style="padding:6px 8px;border:1px solid var(--border);font-size:11px;color:var(--text2)">${row[1]}</td>
+      <td style="padding:6px 8px;border:1px solid var(--border);font-size:11px;text-align:center;color:var(--green)">${row[2]}</td>
+      <td style="padding:6px 8px;border:1px solid var(--border);font-size:11px;text-align:center;color:var(--green)">${row[3]}</td>
+      <td style="padding:6px 8px;border:1px solid var(--border);font-size:11px;color:var(--amber)">${row[4]}</td>
+    </tr>`;
+  });
+  document.getElementById('coherence-body').innerHTML=ch;
+}
+
+function makeSensTable(rowVals,colVals,rowLabel,colLabel,fn,mkt){
+  let h=`<table class="sens-tbl"><thead><tr><th style="text-align:left">${rowLabel} / ${colLabel}</th>`;
+  colVals.forEach(c=>h+=`<th>${c.lbl}</th>`);
+  h+='</tr></thead><tbody>';
+  rowVals.forEach(rv=>{
+    h+=`<tr><th style="text-align:right;padding:4px 6px;border:1px solid var(--border);color:var(--text3)">${rv.lbl}</th>`;
+    colVals.forEach(cv=>{
+      const iv=fn(rv.val,cv.val);
+      if(iv===null||iv<0){h+=`<td class="cell-s">—</td>`;return;}
+      const up=(iv-mkt)/mkt*100;
+      const isBase=(Math.abs(rv.val-(rv.base??rv.val))===0&&Math.abs(cv.val-(cv.base??cv.val))===0&&rv.isBase&&cv.isBase);
+      const cls=(isBase?'cell-base ':'')+( up>15?'cell-b':up<-15?'cell-s':'cell-h');
+      h+=`<td class="${cls}">$${iv.toFixed(2)}<br><span style="font-size:9px">${fmtPct(up)}</span></td>`;
+    });
+    h+='</tr>';
+  });
+  h+='</tbody></table>';
+  return h;
+}
+
+function renderSensitivity(v){
+  const wR=[-.02,-.01,0,+.01,+.02].map((d,i)=>({val:v.wacc+d,lbl:((v.wacc+d)*100).toFixed(2)+'%',isBase:i===2}));
+  const tR=[-.01,-.005,0,+.005,+.01].map((d,i)=>({val:v.tg+d,lbl:((v.tg+d)*100).toFixed(1)+'%',isBase:i===2}));
+  document.getElementById('sens-out').innerHTML=makeSensTable(wR,tR,'WACC','Term. g',
+    (wacc,tg)=>{if(wacc<=tg)return null;const r2=runDCF({...v,wacc,tg});return r2?r2.ivps:null;},v.mkt);
+
+  const gR=[-.02,-.01,0,+.01,+.02].map((d,i)=>({val:v.g1+d,lbl:((v.g1+d)*100).toFixed(1)+'%',isBase:i===2}));
+  const mR=[-.02,-.01,0,+.01,+.02].map((d,i)=>({val:v.em+d,lbl:((v.em+d)*100).toFixed(1)+'%',isBase:i===2}));
+  document.getElementById('sens-gm').innerHTML=makeSensTable(gR,mR,'Yr1 growth','EBIT margin',
+    (g1,em)=>{const r2=runDCF({...v,g1,g2:Math.max(0.005,g1-0.005),em});return r2?r2.ivps:null;},v.mkt);
+
+  const sR=[-.5,-.25,0,+.25,+.5].map((d,i)=>({val:v.s2c+d,lbl:(v.s2c+d).toFixed(2)+'×',isBase:i===2}));
+  document.getElementById('sens-ws').innerHTML=makeSensTable(wR,sR,'WACC','S2C ratio',
+    (wacc,s2c)=>{if(wacc<=v.tg)return null;const r2=runDCF({...v,wacc,s2c});return r2?r2.ivps:null;},v.mkt);
+
+  const emR=[-.03,-.015,0,+.015,+.03,+.045].map((d,i)=>({val:v.em+d,lbl:((v.em+d)*100).toFixed(1)+'%',isBase:i===2}));
+  document.getElementById('sens-mt').innerHTML=makeSensTable(emR,tR,'EBIT margin','Term. g',
+    (em,tg)=>{if(v.wacc<=tg)return null;const r2=runDCF({...v,em,tg});return r2?r2.ivps:null;},v.mkt);
+  document.getElementById('sens-mt-note').textContent='The market price of $10.20 is only supported when EBIT margin ≥ 2–3% AND terminal growth ≥ 0.5–1.0% — confirming the market prices a severe bear case. Base case (5.5% margin, 2.0% terminal growth) implies intrinsic value of ~$33.72.';
+}
+
+function loadS(name,el){
+  document.querySelectorAll('.sc-btn').forEach(b=>b.classList.remove('on'));
+  el.classList.add('on');
+  const s=SCENARIOS[name];
+  const set=(id,val)=>document.getElementById('s-'+id).value=val;
+  set('g1',s.g1);set('g2',s.g2);set('tg',s.tg);set('em',s.em);set('tax',s.tax);
+  set('s2c',s.s2c);set('wacc',s.wacc);set('debt',s.debt);set('cash',s.cash);set('nonop',s.nonop);
+  sv('g1',s.g1,'%');sv('g2',s.g2,'%');sv('tg',s.tg,'%');sv('em',s.em,'%');sv('tax',s.tax,'%');sv('s2c',s.s2c,'×');sv('wacc',s.wacc,'%');
+  svDebt(s.debt);svCash(s.cash);svNonop(s.nonop);
+  calc();
+}
+
+function switchTab(name,el){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  document.querySelectorAll('.pane').forEach(p=>p.classList.remove('active'));
+  document.getElementById('pane-'+name).classList.add('active');
+}
+
+calc();
+</script>
+</body>
+</html>
